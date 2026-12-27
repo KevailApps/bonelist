@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Builds the bone list and blood list for posts 2251-2259 from a roll call PDF and a seniority sheet. Runs entirely in your browser.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eceded" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%B4%3C/text%3E%3C/svg%3E">
+<title>Bone &amp; Blood List</title>
+<style>
+html{color-scheme:light dark}img{max-width:100%}[hidden]{display:none!important}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{
+  --ink:#14181c; --ink-2:#4a545e; --ink-3:#78838e;
+  --ground:#eceded; --surface:#ffffff; --surface-2:#f5f6f6;
+  --rule:#d3d6d8; --rule-2:#e4e6e7;
+  --slate:#33465c; --slate-soft:#e5eaf0;
+  --bone:#8a7647; --bone-ground:#f6f2e6; --bone-rule:#ded2b2;
+  --blood:#8e1c24; --blood-ground:#faecec; --blood-rule:#e8c3c4;
+  --warn:#9a5b12; --warn-ground:#fdf1e0; --warn-rule:#eccfa4;
+  --shadow:0 1px 2px rgba(20,24,28,.06),0 6px 18px -10px rgba(20,24,28,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#e8eaec; --ink-2:#a3adb7; --ink-3:#7a848e;
+    --ground:#14171a; --surface:#1c2024; --surface-2:#22272b;
+    --rule:#333a41; --rule-2:#282e33;
+    --slate:#9fb8d4; --slate-soft:#233043;
+    --bone:#d8c48c; --bone-ground:#2a2621; --bone-rule:#4b432e;
+    --blood:#f0a0a2; --blood-ground:#2c1c1e; --blood-rule:#4e2d30;
+    --warn:#e2ab6b; --warn-ground:#2c2318; --warn-rule:#4d3d24;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e8eaec; --ink-2:#a3adb7; --ink-3:#7a848e;
+  --ground:#14171a; --surface:#1c2024; --surface-2:#22272b;
+  --rule:#333a41; --rule-2:#282e33;
+  --slate:#9fb8d4; --slate-soft:#233043;
+  --bone:#d8c48c; --bone-ground:#2a2621; --bone-rule:#4b432e;
+  --blood:#f0a0a2; --blood-ground:#2c1c1e; --blood-rule:#4e2d30;
+  --warn:#e2ab6b; --warn-ground:#2c2318; --warn-rule:#4d3d24;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--slate);outline-offset:2px;border-radius:3px}
+
+/* ---- masthead ---- */
+.mast{background:var(--surface);border-bottom:1px solid var(--rule);
+  padding:14px 20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}
+.mast h1{margin:0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  font-size:27px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
+.mast h1 .amp{color:var(--ink-3);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:4px 9px;
+  border:1px solid var(--rule);border-radius:999px;color:var(--ink-2);background:var(--surface-2);white-space:nowrap}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:#2e8b57;flex:none}
+:root[data-theme="dark"] .chip .dot,:root:not([data-theme="light"]) .chip .dot{background:#5cc98d}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .chip .dot{background:#2e8b57}}
+
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 56px;display:flex;flex-direction:column;gap:18px}
+
+/* ---- intake ---- */
+.intake{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){.intake{grid-template-columns:1fr}}
+.slot{background:var(--surface);border:1px solid var(--rule);border-radius:5px;padding:13px 15px;
+  display:flex;align-items:center;gap:13px;transition:border-color .12s,background .12s}
+.slot.drag{border-color:var(--slate);background:var(--slate-soft)}
+.slot .num{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px;color:var(--ink-3);
+  width:22px;flex:none;text-align:center}
+.slot .body{flex:1;min-width:0}
+.slot .t{font-size:11px;color:var(--ink-3);letter-spacing:.09em;text-transform:uppercase;
+  font-family:"Barlow Condensed",sans-serif;font-weight:600}
+.slot .f{font-size:13px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .f.empty{color:var(--ink-3)}
+.slot .f.ok{color:var(--ink);font-weight:500}
+.btn{font-family:"Barlow Condensed",sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+  font-size:12.5px;padding:6px 12px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);
+  border-radius:4px;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--surface-2);border-color:var(--ink-3)}
+.btn.primary{background:var(--slate);border-color:var(--slate);color:var(--surface)}
+:root[data-theme="dark"] .btn.primary,:root:not([data-theme="light"]) .btn.primary{color:#14171a}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .btn.primary{color:#fff}}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{font-size:11.5px;padding:4px 9px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn[disabled]:hover{background:var(--surface);border-color:var(--rule)}
+
+/* ---- banners ---- */
+.banner{border:1px solid var(--warn-rule);background:var(--warn-ground);border-radius:5px;padding:12px 15px}
+.banner h3{margin:0 0 3px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;
+  text-transform:uppercase;letter-spacing:.07em;color:var(--warn)}
+.banner p{margin:0;font-size:13px;color:var(--ink-2)}
+.fixrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--warn-rule)}
+.fixrow:first-of-type{margin-top:8px}
+.fixrow .nm{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;min-width:150px}
+select{font-family:"IBM Plex Sans",sans-serif;font-size:13px;padding:4px 7px;border:1px solid var(--rule);
+  border-radius:4px;background:var(--surface);color:var(--ink)}
+
+/* ---- output lists ---- */
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.lists{grid-template-columns:1fr}}
+.list{border-radius:5px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.list.bone{border:1px solid var(--bone-rule);background:var(--bone-ground)}
+.list.blood{border:1px solid var(--blood-rule);background:var(--blood-ground)}
+.list header{display:flex;align-items:center;gap:10px;padding:10px 15px;border-bottom:1px solid}
+.list.bone header{border-color:var(--bone-rule)}
+.list.blood header{border-color:var(--blood-rule)}
+.list h2{margin:0 auto 0 0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:21px;
+  text-transform:uppercase;letter-spacing:.1em;line-height:1}
+.list.bone h2{color:var(--bone)} .list.blood h2{color:var(--blood)}
+.list ol{margin:0;padding:6px 0 10px;list-style:none;counter-reset:n}
+.list li{counter-increment:n;display:flex;align-items:baseline;gap:10px;padding:3.5px 15px;
+  font-family:"IBM Plex Mono",monospace;font-size:14px;font-variant-numeric:tabular-nums;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  border-left:2px solid transparent;transition:background .1s}
+.list li:hover{background:rgba(127,127,127,.07)}
+.list li.dragging{cursor:grabbing;background:var(--surface);box-shadow:var(--shadow);
+  border-left-color:var(--slate);opacity:.95}
+.list li.man{border-left-color:var(--slate)}
+.list li .x{margin-left:2px;border:none;background:none;color:var(--ink-3);cursor:pointer;
+  font-size:15px;line-height:1;padding:0 2px;font-family:inherit}
+.list li .x:hover{color:var(--blood)}
+.list li::before{content:counter(n);width:20px;flex:none;text-align:right;color:var(--ink-3);font-size:11.5px}
+.list li .nm{font-weight:500;flex:1;min-width:0}
+.list li .sen{color:var(--ink-3);font-size:11.5px;width:22px;flex:none;text-align:right}
+.list li .tag{font-size:10px;letter-spacing:.06em;padding:1px 0;border-radius:3px;font-family:"Barlow Condensed",sans-serif;
+  font-weight:600;text-transform:uppercase;color:var(--ink-3);width:52px;flex:none;text-align:right}
+.list li.divide{margin-top:4px;padding-top:7px;border-top:1px dashed var(--bone-rule)}
+.list .none{padding:14px 15px;color:var(--ink-3);font-size:13px;font-style:italic}
+
+/* ---- add bar ---- */
+.addbar{display:flex;gap:7px;align-items:center;padding:9px 15px;border-bottom:1px solid var(--rule-2);flex-wrap:wrap}
+.addbar input[type=text]{flex:1;min-width:110px;font-family:"IBM Plex Mono",monospace;font-size:13px;
+  padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--surface);color:var(--ink)}
+.listfoot{display:flex;align-items:center;gap:10px;padding:8px 15px;border-top:1px dashed var(--rule)}
+.listfoot .note{font-family:"Barlow Condensed",sans-serif;font-weight:600;text-transform:uppercase;
+  letter-spacing:.08em;font-size:11.5px;color:var(--ink-3);margin-right:auto}
+
+/* ---- roster ---- */
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:5px}
+.panel>summary{cursor:pointer;padding:11px 15px;font-family:"Barlow Condensed",sans-serif;font-weight:600;
+  text-transform:uppercase;letter-spacing:.08em;font-size:14px;color:var(--ink-2);list-style:none;
+  display:flex;align-items:center;gap:9px}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary::before{content:"";width:0;height:0;border-left:5px solid var(--ink-3);
+  border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+.panel[open]>summary::before{transform:rotate(90deg)}
+.panel>summary .count{color:var(--ink-3);font-weight:500}
+.tblwrap{overflow-x:auto;border-top:1px solid var(--rule-2)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-family:"Barlow Condensed",sans-serif;font-weight:600;text-transform:uppercase;
+  letter-spacing:.08em;font-size:11.5px;color:var(--ink-3);padding:8px 15px;border-bottom:1px solid var(--rule-2);white-space:nowrap}
+td{padding:6px 15px;border-bottom:1px solid var(--rule-2);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th:last-child,td:last-child{width:100%}
+td.name{font-family:"IBM Plex Mono",monospace;font-weight:500}
+td.num{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+td.why{white-space:normal;color:var(--ink-3);font-size:12.5px}
+.foot{font-size:12px;color:var(--ink-3);text-align:center;padding-top:4px}
+.hide{display:none!important}
+
+@media print{
+  .mast,.intake,.panel,.banner,.foot,.btn{display:none!important}
+  body{background:#fff;color:#000}
+  .wrap{padding:0;gap:12px;max-width:none}
+  .lists{grid-template-columns:1fr 1fr;gap:22px}
+  .list{border:1px solid #000!important;background:#fff!important;box-shadow:none}
+  .list h2,.list li .sen,.list li::before{color:#000!important}
+  .list header{border-color:#000!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="mast">
+  <h1>Bone <span class="amp">&amp;</span> Blood List</h1>
+  <span class="chip"><span class="dot"></span>Files never leave this browser</span>
+  <button class="btn sm" id="printBtn" type="button" disabled>Print</button>
+</div>
+
+<div class="wrap">
+
+  <div class="intake">
+    <div class="slot" id="slotSen">
+      <div class="num">1</div>
+      <div class="body">
+        <div class="t">Seniority sheet</div>
+        <div class="f empty" id="fSen">Drop .xlsx or .csv &mdash; last name + rank</div>
+      </div>
+      <button class="btn sm" type="button" data-pick="sen">Choose</button>
+    </div>
+    <div class="slot" id="slotRc">
+      <div class="num">2</div>
+      <div class="body">
+        <div class="t">Roll call</div>
+        <div class="f empty" id="fRc">Drop the .pdf &mdash; day or night tour</div>
+      </div>
+      <button class="btn sm" type="button" data-pick="rc">Choose</button>
+    </div>
+  </div>
+  <input type="file" id="inSen" class="hide" accept=".xlsx,.xls,.csv">
+  <input type="file" id="inRc" class="hide" accept=".pdf">
+  <datalist id="senNames"></datalist>
+
+  <div class="banner hide" id="errBanner"><h3 id="errTitle">Problem</h3><p id="errMsg"></p></div>
+
+  <div class="banner hide" id="fixBanner">
+    <h3>Names not on the seniority sheet</h3>
+    <p>These officers are working a post in 2251&ndash;2259 but their spelling doesn't match the sheet. Point each one at the right person, or leave it out.</p>
+    <div id="fixRows"></div>
+  </div>
+
+  <div class="lists">
+    <section class="list bone">
+      <header>
+        <h2>Bone</h2>
+        <button class="btn sm" type="button" data-addopen="bone">Add</button>
+        <button class="btn sm" type="button" data-copy="bone">Copy</button>
+      </header>
+      <div class="addbar hide" id="addbarBone">
+        <input type="text" id="addNameBone" list="senNames" placeholder="Last name" autocomplete="off">
+        <select id="addSectionBone">
+          <option value="OT">OT</option>
+          <option value="T/C">T/C</option>
+          <option value="REG" selected>Regular</option>
+          <option value="M/U">M/U</option>
+        </select>
+        <button class="btn sm primary" type="button" data-addgo="bone">Add</button>
+        <button class="btn sm" type="button" data-addcancel="bone">Cancel</button>
+      </div>
+      <ol id="boneList" data-list="bone"></ol>
+      <footer class="listfoot hide" id="footBone">
+        <span class="note">Custom order</span>
+        <button class="btn sm" type="button" data-reset="bone">Reset to seniority</button>
+      </footer>
+    </section>
+
+    <section class="list blood">
+      <header>
+        <h2>Blood</h2>
+        <button class="btn sm" type="button" data-addopen="blood">Add</button>
+        <button class="btn sm" type="button" data-copy="blood">Copy</button>
+      </header>
+      <div class="addbar hide" id="addbarBlood">
+        <input type="text" id="addNameBlood" list="senNames" placeholder="Last name" autocomplete="off">
+        <button class="btn sm primary" type="button" data-addgo="blood">Add</button>
+        <button class="btn sm" type="button" data-addcancel="blood">Cancel</button>
+      </div>
+      <ol id="bloodList" data-list="blood"></ol>
+      <footer class="listfoot hide" id="footBlood">
+        <span class="note">Custom order</span>
+        <button class="btn sm" type="button" data-reset="blood">Reset to seniority</button>
+      </footer>
+    </section>
+  </div>
+
+  <details class="panel" id="rosterPanel">
+    <summary>Roster in scope <span class="count" id="rosterCount"></span></summary>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Post</th><th>Officer</th><th>Sq</th><th>Seniority</th><th>Section</th></tr></thead>
+        <tbody id="rosterBody"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="panel" id="excludePanel">
+    <summary>Everyone left off <span class="count" id="excludeCount"></span></summary>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Officer</th><th>Reason</th></tr></thead>
+        <tbody id="excludeBody"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <div class="foot">Parsing runs on this page. Nothing is uploaded, stored, or logged.</div>
+</div>
+
+<script>
+// ===== Shared parsing core =====
+(function (root) {
+'use strict';
+
+// 2251-2259, optionally with a split-tour suffix such as 2254/P (one officer
+// covers part of the tour, another covers the rest — both count)
+var POST_RE = /^225[1-9]([\/\-][A-Za-z0-9]{1,3})?$/;
+// bare "MU" on these roll calls is the Mounted Unit, not a make-up
+var DESIG_RE = /^(OT|O\/T|T\/C|TC|M\/U|ADO)$/i;
+var EXCLUDE_SECTIONS = ['SICK','VACATION','AWL','OTHER','TRAINING/COURT','TRAINING'];
+var SECTION_RE = /^(ADDITIONS|MAKEUPS|MAKE UPS|SICK|VACATION|AWL|OTHER|TRAINING\/COURT|TRAINING)$/i;
+var RANKS = /^(SGT|SERGEANT|LT|LIEUTENANT|CPT|CAPTAIN|PO|P\.O\.|DET|DETECTIVE|INSP|DI|MOS)$/i;
+
+// Turn "23 - Auspaker M" / "24 - (R/A-) Pinelli M" / "15 - SGT Maringione M" into {squad, last, first}
+function parseName(s) {
+  var m = /^\s*(\d+)\s*-\s*(.+)$/.exec(s);
+  if (!m) return null;
+  var squad = m[1];
+  var rest = m[2].replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!/^[A-Za-z]/.test(rest)) return null;           // rejects codes like "10-68"
+  var parts = rest.split(' ').filter(Boolean);
+  while (parts.length && RANKS.test(parts[0])) parts.shift();
+  if (!parts.length) return null;
+  var first = '';
+  if (parts.length > 1 && /^[A-Za-z]\.?$/.test(parts[parts.length - 1])) first = parts.pop().replace('.', '');
+  var last = parts.join(' ').replace(/[.,]+$/, '').trim();
+  if (!last || !/[A-Za-z]/.test(last)) return null;
+  return { squad: squad, last: last, first: first };
+}
+
+function bandOf(x) { return x < 300 ? 0 : (x < 455 ? 1 : 2); }
+
+// items: [{s, x, y}] across all pages, y already made globally descending
+function extractRollCall(items) {
+  var lines = [], cur = null;
+  items = items.slice().sort(function (a, b) { return (b.y - a.y) || (a.x - b.x); });
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    if (!cur || Math.abs(cur.y - it.y) > 3) { cur = { y: it.y, items: [it] }; lines.push(cur); }
+    else cur.items.push(it);
+  }
+  lines.forEach(function (l) { l.items.sort(function (a, b) { return a.x - b.x; }); });
+
+  // Track the governing section header per band, walking top -> bottom
+  var sectionAt = [null, null, null];
+  var people = [], debug = [];
+
+  for (var li = 0; li < lines.length; li++) {
+    var line = lines[li];
+    // First pass: section headers. A real header (SICK, VACATION,
+    // TRAINING/COURT...) is in capitals and stands alone in its box. The same
+    // word as a note beside an officer ("Training" next to a trainee) is not a
+    // header, and must not knock everyone below it off the list.
+    for (var k = 0; k < line.items.length; k++) {
+      var t = line.items[k].s.trim();
+      if (!SECTION_RE.test(t) || t !== t.toUpperCase()) continue;
+      var hb = bandOf(line.items[k].x), beside = false;
+      for (var kk = 0; kk < line.items.length; kk++) {
+        if (kk !== k && bandOf(line.items[kk].x) === hb && parseName(line.items[kk].s)) { beside = true; break; }
+      }
+      if (!beside) sectionAt[hb] = t.toUpperCase();
+    }
+    // Second pass: names
+    for (var j = 0; j < line.items.length; j++) {
+      var item = line.items[j];
+      var nm = parseName(item.s);
+      if (!nm) continue;
+      var band = bandOf(item.x);
+      var section = sectionAt[band];
+      if (section && EXCLUDE_SECTIONS.indexOf(section) !== -1) {
+        debug.push({ last: nm.last, why: 'in ' + section + ' section' });
+        continue;
+      }
+      // Nearest post token and designation token in the same band on this line
+      var post = null, postD = 1e9, desig = null, desigD = 1e9;
+      for (var q = 0; q < line.items.length; q++) {
+        if (q === j) continue;
+        var o = line.items[q];
+        if (bandOf(o.x) !== band) continue;
+        var tok = o.s.trim().toUpperCase();
+        var d = Math.abs(o.x - item.x);
+        if (POST_RE.test(tok) && d < postD) { post = tok; postD = d; }
+        else if (/^(DESK|DESK-\d|ES|DETAIL|RDO|MEAL)/i.test(tok) && d < postD) { post = tok; postD = d; }
+        if (DESIG_RE.test(tok) && d < desigD) { desig = tok.toUpperCase(); desigD = d; }
+      }
+      if (!post || !POST_RE.test(post)) {
+        debug.push({ last: nm.last, why: 'post "' + (post || 'none') + '" not in 2251-2259' });
+        continue;
+      }
+      var sec;
+      if (desig === 'OT' || desig === 'O/T') sec = 'OT';
+      else if (desig === 'T/C' || desig === 'TC') sec = 'T/C';
+      else if (desig === 'M/U') sec = 'M/U';
+      else if (section === 'MAKEUPS' || section === 'MAKE UPS') sec = 'M/U';
+      else sec = 'REG';
+      people.push({ last: nm.last, first: nm.first, squad: nm.squad, post: post, section: sec, raw: item.s.trim() });
+    }
+  }
+
+  // Dedupe by last+first (ADO column repeats the main table); keep the one with a real designation
+  var rank = { OT: 0, 'T/C': 1, 'M/U': 2, REG: 3 };
+  var byKey = {};
+  people.forEach(function (p) {
+    var key = (p.last + '|' + p.first).toUpperCase();
+    if (!byKey[key] || rank[p.section] < rank[byKey[key].section]) byKey[key] = p;
+  });
+  return { people: Object.keys(byKey).map(function (k) { return byKey[k]; }), skipped: debug };
+}
+
+var ORDER = ['OT', 'T/C', 'REG', 'M/U'];
+
+function buildLists(people, seniority) {
+  var map = {};
+  seniority.forEach(function (s) { if (s.last) map[s.last.trim().toUpperCase()] = s.rank; });
+  var matched = [], unmatched = [];
+  people.forEach(function (p) {
+    var r = map[p.last.trim().toUpperCase()];
+    if (r === undefined) unmatched.push(p);
+    else matched.push({ last: p.last, first: p.first, post: p.post, section: p.section, rank: r, src: p });
+  });
+  var blood = matched.slice().sort(function (a, b) { return b.rank - a.rank; });
+  var bone = matched.slice().sort(function (a, b) {
+    var d = ORDER.indexOf(a.section) - ORDER.indexOf(b.section);
+    return d !== 0 ? d : b.rank - a.rank;
+  });
+  return { blood: blood, bone: bone, unmatched: unmatched };
+}
+
+root.RollCallCore = { parseName: parseName, extractRollCall: extractRollCall, buildLists: buildLists, ORDER: ORDER };
+})(typeof module !== 'undefined' && module.exports ? module.exports : (typeof window !== 'undefined' ? window : globalThis));
+
+/* ---------------- app ---------------- */
+(function () {
+'use strict';
+var C = window.RollCallCore;
+var SECTION_LABEL = { 'OT': 'OT', 'T/C': 'T/C', 'REG': 'Regular', 'M/U': 'M/U' };
+var state = {
+  sen: null, senName: '',
+  rcItems: null, rcName: '', rcBytes: null, rcLastMinY: 0,
+  overrides: {}, nameMap: {},
+  manual: { bone: [], blood: [] },
+  order: { bone: null, blood: null },
+  skipped: []
+};
+var manualSeq = 0;
+
+function $(id) { return document.getElementById(id); }
+function showErr(t, m) { $('errTitle').textContent = t; $('errMsg').textContent = m; $('errBanner').classList.remove('hide'); }
+function clearErr() { $('errBanner').classList.add('hide'); }
+
+/* ---- on-demand library loading -----------------------------------------
+   The parsers are big. Loading them up front made the page a single ~1.2 MB
+   download, which scanning proxies choke on. Each one is fetched from this
+   same origin only when it is first needed, and cached by the browser after.
+------------------------------------------------------------------------- */
+var _scripts = {};
+function loadScript(src) {
+  if (_scripts[src]) return _scripts[src];
+  _scripts[src] = new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function () { resolve(); };
+    s.onerror = function () { delete _scripts[src]; reject(new Error('Could not load ' + src + '. Check your connection and reload.')); };
+    document.head.appendChild(s);
+  });
+  return _scripts[src];
+}
+
+function needXLSX() { return loadScript('vendor/xlsx.full.min.js'); }
+function needPdfJs() {
+  return loadScript('vendor/pdf.min.js').then(function () {
+    if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+    }
+  });
+}
+function needPdfLib() { return loadScript('vendor/pdf-lib.min.js'); }
+
+/* ---- readers ---- */
+function readSeniority(buf) {
+  var wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+  var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, blankrows: false });
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i]; if (!r) continue;
+    var num = null, txt = null;
+    for (var j = 0; j < r.length; j++) {
+      var v = r[j]; if (v === undefined || v === null || v === '') continue;
+      var n = (typeof v === 'number') ? v : (/^\d+$/.test(String(v).trim()) ? parseInt(String(v).trim(), 10) : NaN);
+      if (num === null && !isNaN(n)) num = n;
+      else if (txt === null && isNaN(n) && /[A-Za-z]/.test(String(v))) txt = String(v).trim();
+    }
+    if (num !== null && txt) out.push({ rank: num, last: txt });
+  }
+  if (!out.length) throw new Error('No rows with a rank number and a last name were found on the first sheet.');
+  return out;
+}
+
+function readRollCall(buf) {
+  return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise.then(function (doc) {
+    var items = [], chain = Promise.resolve();
+    for (var p = 1; p <= doc.numPages; p++) {
+      (function (pn) {
+        chain = chain.then(function () { return doc.getPage(pn); })
+          .then(function (pg) { return pg.getTextContent(); })
+          .then(function (tc) {
+            tc.items.forEach(function (it) {
+              if (it.str && it.str.trim()) items.push({ s: it.str, x: it.transform[4], y: it.transform[5] - (pn - 1) * 100000 });
+            });
+          });
+      })(p);
+    }
+    return chain.then(function () {
+      if (!items.length) throw new Error('No selectable text found. This roll call looks like a scan rather than a generated PDF.');
+      // lowest baseline of text on the final page, so the lists can be placed
+      // in the white space below it rather than on a page of their own
+      var lastYs = items.filter(function (i) { return i.y <= 5000; }).map(function (i) { return i.y; });
+      return { items: items, lastMinY: lastYs.length ? Math.min.apply(null, lastYs) : 0, pages: doc.numPages };
+    });
+  });
+}
+
+/* ---- compute ---- */
+function compute() {
+  if (!state.sen || !state.rcItems) return { bone: [], blood: [], unmatched: [] };
+  var ex = C.extractRollCall(state.rcItems);
+  state.skipped = ex.skipped;
+  var people = ex.people.map(function (p) {
+    var mapped = state.nameMap[p.last.toUpperCase()];
+    if (mapped === '__SKIP__') return null;
+    var key = (p.last + '|' + p.first).toUpperCase();
+    return {
+      last: p.last, first: p.first, squad: p.squad, post: p.post, key: key,
+      section: state.overrides[key] || p.section,
+      matchAs: mapped || p.last
+    };
+  }).filter(Boolean);
+  var forMatch = people.map(function (p) { return { last: p.matchAs, first: p.first, post: p.post, section: p.section, _src: p }; });
+  var r = C.buildLists(forMatch, state.sen);
+  function decorate(arr) {
+    return arr.map(function (m) {
+      var s = m.src && m.src._src ? m.src._src : m;
+      return { last: s.last, first: s.first || '', squad: s.squad || '', post: m.post, section: m.section, rank: m.rank, key: s.key || s.last };
+    });
+  }
+  return { bone: decorate(r.bone), blood: decorate(r.blood), unmatched: r.unmatched };
+}
+
+// Merge in manual entries, then apply any custom drag order
+var BONE_ORDER = ['OT', 'T/C', 'REG', 'M/U'];
+function arrange(which, arr) {
+  var items = arr.concat(state.manual[which]);
+  var ord = state.order[which];
+  if (!ord && state.manual[which].length) {
+    // slot hand-added names into their proper place; anyone with no rank on the
+    // sheet can't be placed, so they go last for the user to drag where they want
+    items = items.map(function (it, i) { return { it: it, i: i }; }).sort(function (a, b) {
+      if (which === 'bone') {
+        var d = BONE_ORDER.indexOf(a.it.section) - BONE_ORDER.indexOf(b.it.section);
+        if (d !== 0) return d;
+      }
+      var ar = a.it.rank, br = b.it.rank;
+      var an = (ar === null || ar === undefined), bn = (br === null || br === undefined);
+      if (an && bn) return a.i - b.i;
+      if (an) return 1;
+      if (bn) return -1;
+      if (br !== ar) return br - ar;
+      return a.i - b.i;
+    }).map(function (x) { return x.it; });
+  }
+  if (ord) {
+    var idx = {};
+    ord.forEach(function (k, i) { idx[k] = i; });
+    items = items.map(function (it, i) { return { it: it, i: i }; }).sort(function (a, b) {
+      var ai = idx[a.it.key], bi = idx[b.it.key];
+      if (ai === undefined && bi === undefined) return a.i - b.i;   // both new: keep computed order
+      if (ai === undefined) return 1;                                // new names land at the end
+      if (bi === undefined) return -1;
+      return ai - bi;
+    }).map(function (x) { return x.it; });
+  }
+  return items;
+}
+
+function finalLists() {
+  var r = compute();
+  return { bone: arrange('bone', r.bone), blood: arrange('blood', r.blood), unmatched: r.unmatched };
+}
+
+/* ---- list rendering ---- */
+function renderList(which, arr) {
+  var el = $(which === 'bone' ? 'boneList' : 'bloodList');
+  el.textContent = '';
+  var grouped = which === 'bone' && !state.order.bone;
+  if (!arr.length) {
+    var d = document.createElement('div'); d.className = 'none';
+    d.textContent = (state.sen && state.rcItems) ? 'Nobody in scope.' : 'Load both files, or add a name by hand.';
+    el.appendChild(d); return;
+  }
+  var prev = null;
+  arr.forEach(function (p) {
+    var li = document.createElement('li');
+    li.dataset.key = p.key;
+    li.tabIndex = 0;
+    if (p.manual) li.className = 'man';
+    if (grouped && prev && prev !== p.section) li.className += ' divide';
+
+    var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.last;
+    li.appendChild(nm);
+
+    if (which === 'bone') {
+      var tg = document.createElement('span'); tg.className = 'tag';
+      tg.textContent = SECTION_LABEL[p.section] || ''; li.appendChild(tg);
+    }
+    var s = document.createElement('span'); s.className = 'sen';
+    s.textContent = (p.rank === null || p.rank === undefined) ? '' : p.rank;
+    li.appendChild(s);
+
+    if (p.manual) {
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'x'; x.textContent = '×';
+      x.title = 'Remove ' + p.last;
+      x.setAttribute('aria-label', 'Remove ' + p.last);
+      x.addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.manual[which] = state.manual[which].filter(function (m) { return m.key !== p.key; });
+        render();
+      });
+      li.appendChild(x);
+    }
+    el.appendChild(li);
+    prev = p.section;
+  });
+}
+
+/* ---- drag + keyboard reordering ---- */
+function saveOrder(which) {
+  var el = $(which === 'bone' ? 'boneList' : 'bloodList');
+  state.order[which] = [].slice.call(el.querySelectorAll('li')).map(function (li) { return li.dataset.key; });
+}
+
+function makeSortable(which) {
+  var ol = $(which === 'bone' ? 'boneList' : 'bloodList');
+  var dragEl = null, pid = null;
+
+  ol.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    var li = e.target.closest ? e.target.closest('li') : null;
+    if (!li || !ol.contains(li)) return;
+    if (e.target.closest('button,select,input')) return;
+    dragEl = li; pid = e.pointerId;
+    try { li.setPointerCapture(pid); } catch (_) {}
+    li.classList.add('dragging');
+  });
+
+  ol.addEventListener('pointermove', function (e) {
+    if (!dragEl) return;
+    e.preventDefault();
+    var rows = [].slice.call(ol.querySelectorAll('li')).filter(function (n) { return n !== dragEl; });
+    var after = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) { after = rows[i]; break; }
+    }
+    if (after) ol.insertBefore(dragEl, after); else ol.appendChild(dragEl);
+  });
+
+  function end() {
+    if (!dragEl) return;
+    dragEl.classList.remove('dragging');
+    try { dragEl.releasePointerCapture(pid); } catch (_) {}
+    dragEl = null; pid = null;
+    saveOrder(which); render();
+  }
+  ol.addEventListener('pointerup', end);
+  ol.addEventListener('pointercancel', end);
+
+  // keyboard equivalent, so reordering isn't drag-only
+  ol.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    if (!e.altKey) return;
+    var li = e.target.closest ? e.target.closest('li') : null;
+    if (!li) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp' && li.previousElementSibling) ol.insertBefore(li, li.previousElementSibling);
+    else if (e.key === 'ArrowDown' && li.nextElementSibling) ol.insertBefore(li.nextElementSibling, li);
+    else return;
+    var key = li.dataset.key;
+    saveOrder(which); render();
+    var again = ol.querySelector('li[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+    if (again) again.focus();
+  });
+}
+
+/* ---- full render ---- */
+function render() {
+  var r = finalLists();
+  renderList('bone', r.bone);
+  renderList('blood', r.blood);
+  $('footBone').classList.toggle('hide', !state.order.bone);
+  $('footBlood').classList.toggle('hide', !state.order.blood);
+  $('printBtn').disabled = !state.rcBytes;
+
+  var derived = compute();
+  var tb = $('rosterBody'); tb.textContent = '';
+  derived.bone.slice().sort(function (a, b) { return a.post.localeCompare(b.post); }).forEach(function (p) {
+    var tr = document.createElement('tr');
+    function td(txt, cls) { var c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); }
+    td(p.post, 'num'); td(p.last + (p.first ? ' ' + p.first : ''), 'name'); td(p.squad || '', 'num'); td(String(p.rank), 'num');
+    var sel = document.createElement('select');
+    ['OT', 'T/C', 'REG', 'M/U'].forEach(function (s) {
+      var o = document.createElement('option'); o.value = s; o.textContent = SECTION_LABEL[s];
+      if (s === p.section) o.selected = true; sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () { state.overrides[p.key] = sel.value; render(); });
+    var c = document.createElement('td'); c.appendChild(sel); tr.appendChild(c);
+    tb.appendChild(tr);
+  });
+  $('rosterCount').textContent = derived.bone.length ? '· ' + derived.bone.length : '';
+
+  var eb = $('excludeBody'); eb.textContent = '';
+  state.skipped.forEach(function (s) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td'); a.className = 'name'; a.textContent = s.last; tr.appendChild(a);
+    var b = document.createElement('td'); b.className = 'why'; b.textContent = s.why; tr.appendChild(b);
+    eb.appendChild(tr);
+  });
+  $('excludeCount').textContent = state.skipped.length ? '· ' + state.skipped.length : '';
+
+  var fb = $('fixBanner'), fr = $('fixRows'); fr.textContent = '';
+  if (derived.unmatched.length) {
+    fb.classList.remove('hide');
+    derived.unmatched.forEach(function (u) {
+      var row = document.createElement('div'); row.className = 'fixrow';
+      var nm = document.createElement('span'); nm.className = 'nm';
+      nm.textContent = u.last + (u.first ? ' ' + u.first : '') + '  ·  post ' + u.post;
+      row.appendChild(nm);
+      var sel = document.createElement('select');
+      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Not on the sheet — leave off';
+      sel.appendChild(o0);
+      state.sen.slice().sort(function (a, b) { return score(u.last, b.last) - score(u.last, a.last); })
+        .forEach(function (s) {
+          var o = document.createElement('option'); o.value = s.last; o.textContent = s.last + '  (#' + s.rank + ')';
+          sel.appendChild(o);
+        });
+      sel.addEventListener('change', function () {
+        if (sel.value) state.nameMap[u.last.toUpperCase()] = sel.value;
+        else delete state.nameMap[u.last.toUpperCase()];
+        render();
+      });
+      row.appendChild(sel); fr.appendChild(row);
+    });
+  } else { fb.classList.add('hide'); }
+}
+
+function score(a, b) {
+  a = a.toUpperCase(); b = b.toUpperCase();
+  var n = 0, i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) { n += 3; i++; }
+  for (var j = 0; j < a.length; j++) if (b.indexOf(a[j]) !== -1) n++;
+  return n - Math.abs(a.length - b.length);
+}
+
+/* ---- manual entries ---- */
+function refreshNameOptions() {
+  var dl = $('senNames'); dl.textContent = '';
+  (state.sen || []).forEach(function (s) {
+    var o = document.createElement('option'); o.value = s.last; o.label = '#' + s.rank; dl.appendChild(o);
+  });
+}
+
+function addManual(which) {
+  var input = $(which === 'bone' ? 'addNameBone' : 'addNameBlood');
+  var name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  var rank = null;
+  (state.sen || []).forEach(function (s) { if (s.last.toUpperCase() === name.toUpperCase()) { rank = s.rank; name = s.last; } });
+  var entry = {
+    key: 'manual-' + (++manualSeq), last: name, rank: rank, manual: true,
+    section: which === 'bone' ? $('addSectionBone').value : 'REG',
+    post: '', first: '', squad: ''
+  };
+  state.manual[which].push(entry);
+  // a manual add on an already-reordered list should stay put at the end
+  if (state.order[which]) state.order[which].push(entry.key);
+  input.value = '';
+  render();
+  input.focus();
+}
+
+document.querySelectorAll('[data-addopen]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var w = b.dataset.addopen;
+    var bar = $(w === 'bone' ? 'addbarBone' : 'addbarBlood');
+    bar.classList.toggle('hide');
+    if (!bar.classList.contains('hide')) $(w === 'bone' ? 'addNameBone' : 'addNameBlood').focus();
+  });
+});
+document.querySelectorAll('[data-addgo]').forEach(function (b) {
+  b.addEventListener('click', function () { addManual(b.dataset.addgo); });
+});
+document.querySelectorAll('[data-addcancel]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var w = b.dataset.addcancel;
+    $(w === 'bone' ? 'addNameBone' : 'addNameBlood').value = '';
+    $(w === 'bone' ? 'addbarBone' : 'addbarBlood').classList.add('hide');
+  });
+});
+['addNameBone', 'addNameBlood'].forEach(function (id) {
+  $(id).addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addManual(id === 'addNameBone' ? 'bone' : 'blood'); }
+  });
+});
+document.querySelectorAll('[data-reset]').forEach(function (b) {
+  b.addEventListener('click', function () { state.order[b.dataset.reset] = null; render(); });
+});
+
+/* ---- print: the roll call with both lists drawn into its white space ---- */
+function printFileName() {
+  var base = (state.rcName || 'Roll Call').replace(/\.pdf$/i, '');
+  return base + ' - Bone & Blood.pdf';
+}
+
+function buildMergedPdf() {
+  var L = window.PDFLib;
+  var lists = finalLists();
+  var bone = lists.bone, blood = lists.blood;
+
+  // Sized for reading on paper: one column is the roomy, preferred layout.
+  // Tighter profiles are only used when a tour is too crowded for it.
+  var PROFILES = [
+    { sub: 1, fs: 11.5, lead: 14.5, head: 32, num: 8.5, meta: 9.5, tag: true },
+    { sub: 2, fs: 10,   lead: 12.5, head: 29, num: 7.5, meta: 8.5, tag: false },
+    { sub: 3, fs: 8.5,  lead: 11,   head: 27, num: 7,   meta: 7.5, tag: false }
+  ];
+
+  return L.PDFDocument.load(state.rcBytes.slice(0), { ignoreEncryption: true }).then(function (doc) {
+    return Promise.all([
+      doc.embedFont(L.StandardFonts.HelveticaBold),
+      doc.embedFont(L.StandardFonts.Helvetica)
+    ]).then(function (fonts) {
+      var bold = fonts[0], reg = fonts[1];
+      var idx = doc.getPageCount() - 1;
+      var last = doc.getPage(idx);
+      var W = last.getWidth(), H = last.getHeight();
+
+      var M = 36, GUT = 16, BOTTOM = 26, PAD = 14;
+      var groupW = (W - M * 2 - GUT) / 2;
+      var n = Math.max(bone.length, blood.length);
+      var lowest = state.rcLastMinY || H * 0.35;
+
+      // Prefer the largest type that fits. A mild squeeze of the tour sheet
+      // (>= 85%) is a better trade than shrinking the names, so take that
+      // before falling back to narrower columns.
+      var P = null, rows = 0, need = 0, scale = 1;
+      for (var i = 0; i < PROFILES.length; i++) {
+        var pr = PROFILES[i];
+        var rw = Math.ceil(n / pr.sub), nd = pr.head + rw * pr.lead + 8;
+        if (BOTTOM + nd <= lowest - PAD) { P = pr; rows = rw; need = nd; scale = 1; break; }
+        var s2 = (H - (BOTTOM + nd + PAD)) / (H - lowest);
+        if (s2 >= 0.85) { P = pr; rows = rw; need = nd; scale = s2; break; }
+      }
+      if (!P) {
+        P = PROFILES[2]; rows = Math.ceil(n / P.sub); need = P.head + rows * P.lead + 8;
+        scale = (H - (BOTTOM + need + PAD)) / (H - lowest);
+      }
+
+      if (scale < 0.6) {
+        var np2 = doc.addPage([W, H]);
+        np2.drawText('BONE & BLOOD LIST', { x: M, y: H - 46, size: 15, font: bold, color: L.rgb(0, 0, 0) });
+        paint(np2, H - 70);
+        return doc.save();
+      }
+      if (scale < 1) {
+        return doc.embedPage(last).then(function (emb) {
+          var np = doc.insertPage(idx, [W, H]);
+          np.drawPage(emb, { x: (W - W * scale) / 2, y: H - H * scale, xScale: scale, yScale: scale });
+          doc.removePage(idx + 1);
+          paint(np, BOTTOM + need);
+          return doc.save();
+        });
+      }
+      paint(last, BOTTOM + need);
+      return doc.save();
+
+      function paint(pg, top) {
+        var black = L.rgb(0, 0, 0), dark = L.rgb(0.16, 0.17, 0.19), rule = L.rgb(0.35, 0.37, 0.4);
+        pg.drawLine({ start: { x: M, y: top + 10 }, end: { x: W - M, y: top + 10 }, thickness: 1.2, color: rule });
+        [{ t: 'BONE', a: bone, x: M, tag: P.tag },
+         { t: 'BLOOD', a: blood, x: M + groupW + GUT, tag: false }].forEach(function (g) {
+          pg.drawText(g.t, { x: g.x, y: top - 12, size: 12, font: bold, color: black });
+          pg.drawLine({ start: { x: g.x, y: top - 18 }, end: { x: g.x + groupW, y: top - 18 }, thickness: 0.7, color: rule });
+          var subW = groupW / P.sub;
+          g.a.forEach(function (p, i) {
+            var col = Math.floor(i / rows), row = i % rows;
+            if (col >= P.sub) return;
+            var cx = g.x + col * subW, y = top - P.head - row * P.lead;
+            var num = String(i + 1);
+            pg.drawText(num, { x: cx + 15 - reg.widthOfTextAtSize(num, P.num), y: y, size: P.num, font: reg, color: dark });
+            pg.drawText(p.last, { x: cx + 20, y: y, size: P.fs, font: bold, color: black });
+            var right = cx + Math.min(subW, 205) - 6;
+            if (p.rank !== null && p.rank !== undefined && p.rank !== '') {
+              var rk = String(p.rank);
+              pg.drawText(rk, { x: right - bold.widthOfTextAtSize(rk, P.meta), y: y, size: P.meta, font: bold, color: dark });
+              right -= 26;
+            }
+            if (g.tag && p.section) {
+              var t = SECTION_LABEL[p.section] || '';
+              pg.drawText(t, { x: right - reg.widthOfTextAtSize(t, P.meta), y: y, size: P.meta, font: reg, color: dark });
+            }
+          });
+          if (!g.a.length) pg.drawText('(none)', { x: g.x + 20, y: top - P.head, size: P.fs, font: reg, color: dark });
+        });
+      }
+    });
+  });
+}
+
+$('printBtn').addEventListener('click', function () {
+  if (!state.rcBytes) return;
+  clearErr();
+  var btn = $('printBtn'), label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Building';
+  needPdfLib().then(buildMergedPdf).then(function (bytes) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    var w = window.open(url, '_blank');
+    if (!w) {
+      var a = document.createElement('a'); a.href = url; a.download = printFileName();
+      document.body.appendChild(a); a.click(); a.remove();
+    } else {
+      setTimeout(function () { try { w.focus(); w.print(); } catch (_) {} }, 1200);
+    }
+    setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+  }).catch(function (e) {
+    showErr('Could not build the print file', (e && e.message) || String(e));
+  }).then(function () {
+    btn.textContent = label; btn.disabled = !state.rcBytes;
+  });
+});
+
+/* ---- file intake ---- */
+function takeFile(kind, file) {
+  clearErr();
+  var slotId = kind === 'sen' ? 'fSen' : 'fRc';
+  $(slotId).textContent = 'Reading ' + file.name + '…';
+  $(slotId).className = 'f ok';
+
+  var fr = new FileReader();
+  fr.onload = function () {
+    var buf = fr.result;
+    if (kind === 'sen') {
+      needXLSX().then(function () {
+        state.sen = readSeniority(buf); state.senName = file.name;
+        $('fSen').textContent = file.name + '  ·  ' + state.sen.length + ' names';
+        $('fSen').className = 'f ok';
+        state.nameMap = {}; refreshNameOptions(); render();
+      }).catch(function (e) {
+        $('fSen').textContent = 'Drop .xlsx or .csv — last name + rank'; $('fSen').className = 'f empty';
+        showErr('Could not read the seniority sheet', (e && e.message) || String(e));
+      });
+    } else {
+      // pdf.js transfers the buffer to its worker, so keep our own copy for printing first
+      state.rcBytes = buf.slice(0);
+      needPdfJs().then(function () { return readRollCall(buf); }).then(function (res) {
+        state.rcItems = res.items; state.rcLastMinY = res.lastMinY; state.rcName = file.name;
+        $('fRc').textContent = file.name; $('fRc').className = 'f ok';
+        state.overrides = {}; state.order = { bone: null, blood: null };
+        render();
+      }).catch(function (e) {
+        state.rcBytes = null;
+        $('fRc').textContent = 'Drop the .pdf — day or night tour'; $('fRc').className = 'f empty';
+        showErr('Could not read the roll call', (e && e.message) || String(e));
+        render();
+      });
+    }
+  };
+  fr.onerror = function () { showErr('Could not open the file', 'The browser could not read ' + file.name + '.'); };
+  fr.readAsArrayBuffer(file);
+}
+
+function routeFile(file) {
+  if (/\.pdf$/i.test(file.name)) takeFile('rc', file);
+  else if (/\.(xlsx|xlsm|xls|csv)$/i.test(file.name)) takeFile('sen', file);
+  else showErr('Unrecognized file', file.name + ' is not a .pdf roll call or a .xlsx/.csv seniority sheet.');
+}
+
+['slotSen', 'slotRc'].forEach(function (id) {
+  var el = $(id);
+  el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('drag'); });
+  el.addEventListener('dragleave', function () { el.classList.remove('drag'); });
+  el.addEventListener('drop', function (e) {
+    e.preventDefault(); el.classList.remove('drag');
+    var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) routeFile(f);
+  });
+});
+document.addEventListener('dragover', function (e) { e.preventDefault(); });
+document.addEventListener('drop', function (e) {
+  e.preventDefault();
+  var fs = e.dataTransfer && e.dataTransfer.files; if (!fs) return;
+  for (var i = 0; i < fs.length; i++) routeFile(fs[i]);
+});
+document.querySelectorAll('[data-pick]').forEach(function (b) {
+  b.addEventListener('click', function () { $(b.dataset.pick === 'sen' ? 'inSen' : 'inRc').click(); });
+});
+$('inSen').addEventListener('change', function (e) { if (e.target.files[0]) takeFile('sen', e.target.files[0]); e.target.value = ''; });
+$('inRc').addEventListener('change', function (e) { if (e.target.files[0]) takeFile('rc', e.target.files[0]); e.target.value = ''; });
+
+document.querySelectorAll('[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var r = finalLists();
+    var arr = b.dataset.copy === 'bone' ? r.bone : r.blood;
+    var txt = arr.map(function (p) { return p.last; }).join('\n');
+    var done = function () { var o = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = o; }, 1400); };
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showErr('Copy failed', 'Select the list and copy it manually.'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+    else fallback();
+  });
+});
+
+/* ---- boot ---- */
+makeSortable('bone');
+makeSortable('blood');
+render();
+
+// Warm the parsers in the background once the page is up and idle, so the
+// first file drop is instant on a good connection without delaying first paint.
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    needXLSX().catch(function () {});
+    needPdfJs().catch(function () {});
+  }, 1500);
+});
+})();
+
+</script>
+</body>
+</html>
