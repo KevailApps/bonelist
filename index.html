@@ -304,7 +304,7 @@ var EXCLUDE_SECTIONS = ['SICK','VACATION','AWL','OTHER','TRAINING/COURT','TRAINI
 var SECTION_RE = /^(ADDITIONS|MAKEUPS|MAKE UPS|SICK|VACATION|AWL|OTHER|TRAINING\/COURT|TRAINING)$/i;
 var RANKS = /^(SGT|SERGEANT|LT|LIEUTENANT|CPT|CAPTAIN|PO|P\.O\.|DET|DETECTIVE|INSP|DI|MOS)$/i;
 
-// Turn "23 - Auspaker M" / "24 - (R/A-) Pinelli M" / "15 - SGT Maringione M" into {squad, last, first}
+// Turn "12 - Smith J" / "12 - (R/A-) Smith J" / "12 - SGT Smith J" into {squad, last, first}
 function parseName(s) {
   var m = /^\s*(\d+)\s*-\s*(.+)$/.exec(s);
   if (!m) return null;
